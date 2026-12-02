@@ -421,11 +421,16 @@ dialog.dialog::backdrop { background: rgba(10, 10, 12, .55); }
     // The request is sent without cookies, so the viewer's own Google sign-in never gets in the way.
     remote: {
       name: 'remote',
+      // 'fetch' or 'jsonp'. Decided once, on the first read-only call, and then kept: a blocked
+      // cross-site POST is still delivered to the server, so a write must never be sent twice.
+      mode: null,
       init: function () {
         new URLSearchParams(location.search).forEach(function (v, k) { params[k] = v; });
         return Promise.resolve();
       },
       call: function (req) {
+        var self = transports.remote;
+        if (self.mode === 'jsonp') return jsonp(req);
         return fetch(window.BROWNBAG_API, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -435,11 +440,16 @@ dialog.dialog::backdrop { background: rgba(10, 10, 12, .55); }
         }).then(function (res) {
           return res.json().catch(function () { return null; }).then(function (data) {
             if (!data) throw { code: 'server', message: 'The schedule service replied with an error (HTTP ' + res.status + ').' };
+            self.mode = 'fetch';
             return data;
           });
         }, function () {
-          // fetch itself failed (network or cross-site rules): load the answer as a script instead.
-          return jsonp(req);
+          if (self.mode === null && req.action === 'state') {
+            // The browser cannot read cross-site answers here: switch to loading them as scripts.
+            self.mode = 'jsonp';
+            return jsonp(req);
+          }
+          throw { code: 'server', message: 'Could not reach the schedule service. Check your connection and reload the page.' };
         });
       }
     },
