@@ -437,6 +437,9 @@ dialog.dialog::backdrop { background: rgba(10, 10, 12, .55); }
             if (!data) throw { code: 'server', message: 'The schedule service replied with an error (HTTP ' + res.status + ').' };
             return data;
           });
+        }, function () {
+          // fetch itself failed (network or cross-site rules): load the answer as a script instead.
+          return jsonp(req);
         });
       }
     },
@@ -451,6 +454,29 @@ dialog.dialog::backdrop { background: rgba(10, 10, 12, .55); }
       call: function (req) { return Promise.resolve(demoHandle(req)); }
     }
   };
+
+  function jsonp(req) {
+    return new Promise(function (resolve, reject) {
+      var cb = 'bb_cb_' + Date.now() + '_' + Math.floor(Math.random() * 1000000);
+      var script = document.createElement('script');
+      var timer = setTimeout(function () {
+        cleanup();
+        reject({ code: 'server', message: 'The schedule service did not answer. Please try again.' });
+      }, 25000);
+      function cleanup() {
+        clearTimeout(timer);
+        try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+      }
+      window[cb] = function (data) { cleanup(); resolve(data); };
+      script.onerror = function () {
+        cleanup();
+        reject({ code: 'server', message: 'Could not reach the schedule service. Please try again.' });
+      };
+      script.src = window.BROWNBAG_API + '?callback=' + cb + '&req=' + encodeURIComponent(JSON.stringify(req)) + '&_=' + Date.now();
+      document.head.appendChild(script);
+    });
+  }
 
   function pickTransport() {
     if (typeof google !== 'undefined' && google.script && google.script.run) return transports.gas;
