@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Speaker Sign-up</title>
+<!-- For a copy of this page hosted on your own site: put the Apps Script web app URL (ends in /exec)
+     between the quotes below and the page will use the Google Sheet as its backend. build.sh does this. -->
+<script>window.BROWNBAG_API = 'https://script.google.com/macros/s/AKfycbwmoMRUHSObI7wibrm7plJ68UcrbIO0AnOktHZciZ4YASL6mzd-m0Rf8kRz9c6PW6xWxA/exec';</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: one 46rem column. Black masthead with a gold rule, then the Fridays grouped by month as a plain list. */
+:root {
+  --ink: #15161a;        /* text */
+  --ink-2: #4b4d55;      /* secondary text */
+  --ink-3: #7a7c85;      /* muted text */
+  --paper: #ffffff;      /* page */
+  --paper-2: #f3f3f5;    /* quiet fills (cool neutral) */
+  --line: #e1e2e6;
+  --gold: #cfae70;       /* accent, fills */
+  --gold-ink: #8a6a1f;   /* accent dark enough for text */
+  --gold-tint: #faf4e6;
+  --mast: #111114;       /* masthead */
+  --mast-fg: #ffffff;
+  --mast-fg-2: #c8c9ce;
+  --open: #1d7a4b;  --open-bg: #e6f4ec;
+  --taken: #2f3340; --taken-bg: #e9eaee;
+  --danger: #b4232c;
+  --focus: #2f6fdb;
+  --font-display: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --font-body: 'IBM Plex Sans', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --radius: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #ecedf0; --ink-2: #b7b9c2; --ink-3: #8b8d97;
+    --paper: #15161a; --paper-2: #1e1f25; --line: #2c2e36;
+    --gold: #cfae70; --gold-ink: #dcc080; --gold-tint: #26221a;
+    --mast: #0b0b0d; --mast-fg: #ffffff; --mast-fg-2: #a9abb4;
+    --open: #5fcf8f; --open-bg: #143324;
+    --taken: #c9cbd4; --taken-bg: #262830;
+    --danger: #ff7b84;
+    color-scheme: dark;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 16px/1.5 var(--font-body); -webkit-font-smoothing: antialiased;
+}
+.wrap {
+  width: 100%; max-width: 46rem; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; text-wrap: balance; margin: 0; }
+p { margin: 0; }
+button, input { font: inherit; color: inherit; }
+a { color: var(--gold-ink); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* Masthead */
+.mast { background: var(--mast); color: var(--mast-fg); border-bottom: 4px solid var(--gold); }
+.mast .wrap { padding-block: 2.25rem 2rem; }
+.eyebrow {
+  margin: 0 0 .6rem; font: 600 .75rem/1.2 var(--font-display);
+  letter-spacing: .12em; text-transform: uppercase; color: var(--gold);
+}
+.mast h1 { font-size: clamp(1.7rem, 2.2vw + 1.2rem, 2.5rem); font-weight: 700; letter-spacing: -.01em; }
+.mast h1 .sem { display: block; color: var(--gold); font-weight: 500; font-size: .62em; margin-top: .25rem; }
+.meeting { margin-top: .9rem; color: var(--mast-fg-2); font-size: .95rem; }
+.badge {
+  display: inline-block; margin-left: .6rem; vertical-align: middle; padding: .15rem .55rem;
+  border: 1px solid var(--gold); color: var(--gold); border-radius: 999px;
+  font: 600 .68rem/1.5 var(--font-display); letter-spacing: .08em; text-transform: uppercase;
+}
+
+/* Intro */
+main.wrap { padding-block: 1.75rem 3rem; }
+.banner {
+  margin-bottom: 1.25rem; padding: .75rem 1rem; border-radius: var(--radius);
+  background: var(--gold-tint); border: 1px solid var(--gold); font-size: .92rem;
+}
+.lede { font-size: 1.05rem; max-width: 40rem; color: var(--ink-2); }
+.summary {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: .5rem 1.5rem; margin-top: 1.25rem; padding-block: .75rem;
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+.count { font: 600 .95rem/1.4 var(--font-display); }
+.legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 0; padding: 0; list-style: none; font-size: .85rem; color: var(--ink-2); }
+.legend li { display: inline-flex; align-items: center; gap: .4rem; }
+.dot { width: .6rem; height: .6rem; border-radius: 50%; display: inline-block; }
+.dot-open { background: var(--open); }
+.dot-taken { background: var(--taken); }
+.dot-blocked { background: var(--ink-3); opacity: .5; }
+.status { margin-top: 1rem; color: var(--ink-2); font-size: .95rem; }
+.status.is-error { color: var(--danger); }
+
+/* Slot list */
+.month { margin-top: 1.75rem; }
+.month-name {
+  font-size: .78rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--ink-3); padding-bottom: .5rem; border-bottom: 1px solid var(--line);
+}
+.slot-list { list-style: none; margin: 0; padding: 0; }
+.slot {
+  display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+  gap: .3rem 1rem; align-items: center; padding: .85rem 0; border-bottom: 1px solid var(--line);
+}
+.slot.is-mine { box-shadow: inset 3px 0 0 var(--gold); padding-left: .75rem; }
+.when { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+.when .dow { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.when .day { font: 600 1.1rem/1.25 var(--font-display); }
+.is-blocked .when, .is-past .when { color: var(--ink-3); }
+.is-blocked .when .day { font-weight: 500; }
+.what { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; min-width: 0; }
+.pill {
+  display: inline-block; padding: .1rem .55rem; border-radius: 999px;
+  font: 600 .7rem/1.6 var(--font-display); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap;
+}
+.pill-open { background: var(--open-bg); color: var(--open); }
+.pill-taken { background: var(--taken-bg); color: var(--taken); }
+.pill-blocked { background: var(--paper-2); color: var(--ink-3); }
+.pill-mine { background: var(--gold); color: #1a1407; }
+.who { display: flex; flex-wrap: wrap; gap: 0 .5rem; align-items: baseline; min-width: 0; }
+.who strong { font-weight: 600; overflow-wrap: anywhere; }
+.who .aff { color: var(--ink-2); font-size: .92rem; overflow-wrap: anywhere; }
+.talk { flex-basis: 100%; font-style: italic; color: var(--ink-2); font-size: .95rem; overflow-wrap: anywhere; }
+.email, .note { flex-basis: 100%; font-size: .85rem; color: var(--ink-3); overflow-wrap: anywhere; }
+.act { display: flex; gap: .5rem; justify-content: flex-end; flex-wrap: wrap; }
+
+/* Buttons */
+.btn {
+  appearance: none; border: 1px solid transparent; border-radius: var(--radius);
+  padding: .5rem .9rem; font: 600 .9rem/1.2 var(--font-display); cursor: pointer; white-space: nowrap;
+  transition: background-color .15s, color .15s, border-color .15s;
+}
+.btn:disabled { opacity: .55; cursor: default; }
+.btn-primary { background: var(--ink); color: var(--paper); }
+.btn-primary:hover:not(:disabled) { background: var(--gold-ink); color: var(--paper); }
+.btn-ghost { background: transparent; color: var(--ink-2); border-color: var(--line); }
+.btn-ghost:hover:not(:disabled) { border-color: var(--ink-3); color: var(--ink); }
+.btn-danger { color: var(--danger); }
+.btn-danger.is-armed { background: var(--danger); color: #fff; border-color: var(--danger); }
+.btn-small { padding: .35rem .7rem; font-size: .82rem; }
+
+@media (max-width: 560px) {
+  .slot { grid-template-columns: max-content minmax(0, 1fr); }
+  .when { grid-column: 1; grid-row: 1; flex-direction: row; gap: .4rem; align-items: baseline; white-space: nowrap; }
+  .act { grid-column: 2; grid-row: 1; }
+  .what { grid-column: 1 / -1; grid-row: 2; }
+  .legend { width: 100%; }
+}
+
+/* Footer and organizer tools */
+.foot { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--ink-2); font-size: .95rem; display: grid; gap: .3rem; }
+.fine { font-size: .82rem; color: var(--ink-3); }
+.admin {
+  margin-top: 2rem; padding: 1.25rem; border: 1px solid var(--gold); border-radius: var(--radius);
+  background: var(--gold-tint); display: grid; gap: .75rem;
+}
+.admin h2 { font-size: 1.1rem; }
+.admin-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.admin-row input { flex: 1 1 14rem; min-width: 0; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); color: var(--ink); font-size: .9rem; }
+
+/* Dialogs */
+dialog.dialog {
+  border: none; border-radius: 10px; padding: 0; width: min(100% - 2rem, 32rem);
+  background: var(--paper); color: var(--ink); box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+}
+dialog.dialog::backdrop { background: rgba(10, 10, 12, .55); }
+.dialog form { margin: 0; }
+.dialog-head { padding: 1.5rem 1.5rem 0; }
+.dialog-head h2 { font-size: 1.35rem; }
+.dialog-body { padding: 1.25rem 1.5rem 1.5rem; display: grid; gap: 1rem; }
+.field { display: grid; gap: .35rem; font-size: .9rem; font-weight: 500; }
+.field .opt { font-weight: 400; color: var(--ink-3); margin-left: .35rem; }
+.field input {
+  width: 100%; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--paper); color: var(--ink); font-size: 1rem;
+}
+.field input:focus { border-color: var(--focus); outline: none; box-shadow: 0 0 0 3px rgba(47, 111, 219, .25); }
+.form-error { color: var(--danger); font-size: .9rem; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: .5rem; flex-wrap: wrap; }
+.done { display: grid; gap: .5rem; }
+.done .check {
+  width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--open-bg); color: var(--open);
+  display: grid; place-items: center; font: 700 1.3rem/1 var(--font-display); margin-bottom: .25rem;
+}
+.done h3 { font-size: 1.3rem; }
+.done p { color: var(--ink-2); }
+
+/* Toast */
+.toast {
+  position: fixed; left: 50%; bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  background: var(--ink); color: var(--paper); padding: .65rem 1rem; border-radius: var(--radius);
+  font-size: .92rem; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); max-width: calc(100% - 2rem); z-index: 50;
+}
+.toast.is-error { background: var(--danger); color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="mast">
+  <div class="wrap">
+    <p class="eyebrow" id="eyebrow">Speaker sign-up</p>
+    <h1 id="title">Loading&#x2026;</h1>
+    <p class="meeting" id="meeting"></p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="banner" class="banner" hidden></div>
+  <section class="intro">
+    <p id="instructions" class="lede"></p>
+    <div class="summary">
+      <span class="count" id="count"></span>
+      <ul class="legend">
+        <li><span class="dot dot-open"></span>Open</li>
+        <li><span class="dot dot-taken"></span>Taken</li>
+        <li><span class="dot dot-blocked"></span>No seminar</li>
+      </ul>
+    </div>
+  </section>
+  <p id="status" class="status" role="status">Loading dates&#x2026;</p>
+  <section id="slots" aria-live="polite"></section>
+
+  <section id="admin" class="admin" hidden>
+    <h2>Organizer tools</h2>
+    <p>You are viewing with the organizer key. Speakers see names, affiliations and titles, but not email addresses.</p>
+    <div class="admin-row">
+      <label for="speaker-link" class="fine">Speaker link</label>
+      <input id="speaker-link" type="text" readonly>
+      <button type="button" class="btn btn-ghost btn-small" id="copy-link">Copy</button>
+    </div>
+    <div class="admin-row">
+      <a id="sheet-link" class="btn btn-ghost btn-small" href="#" target="_blank" rel="noopener" hidden>Open the spreadsheet</a>
+      <button type="button" class="btn btn-ghost btn-small" id="download-csv" hidden>Download CSV</button>
+    </div>
+    <p class="fine">&#x201C;Release&#x201D; frees a taken date. &#x201C;Mark no seminar&#x201D; takes a Friday off the list; &#x201C;Reopen&#x201D; puts it back. The spreadsheet or data file is the record, so you can also edit it directly.</p>
+  </section>
+
+  <footer class="foot">
+    <p id="contact"></p>
+    <p class="fine" id="updated"></p>
+  </footer>
+</main>
+
+<dialog id="claim-dialog" class="dialog" aria-labelledby="claim-date">
+  <form id="claim-form" novalidate>
+    <header class="dialog-head">
+      <p class="eyebrow">Reserve this date</p>
+      <h2 id="claim-date"></h2>
+    </header>
+    <div class="dialog-body" id="claim-fields">
+      <label class="field" for="f-name">Your name
+        <input id="f-name" name="name" type="text" required autocomplete="name" maxlength="120">
+      </label>
+      <label class="field" for="f-email">Email
+        <input id="f-email" name="email" type="email" required autocomplete="email" maxlength="200">
+      </label>
+      <label class="field" for="f-aff">Lab or affiliation<span class="opt">optional</span>
+        <input id="f-aff" name="affiliation" type="text" maxlength="200" placeholder="e.g. Smith Lab, Psychology">
+      </label>
+      <label class="field" for="f-title">Talk title<span class="opt">optional, &#x201C;TBD&#x201D; is fine</span>
+        <input id="f-title" name="title" type="text" maxlength="300">
+      </label>
+      <p id="claim-error" class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="claim-submit">Lock in this date</button>
+      </div>
+    </div>
+    <div class="dialog-body done" id="claim-done" hidden>
+      <div class="check" aria-hidden="true">&#x2713;</div>
+      <h3>You&#x2019;re on the schedule.</h3>
+      <p id="claim-done-text"></p>
+      <p class="fine" id="claim-done-contact"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-primary" data-close>Done</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="block-dialog" class="dialog" aria-labelledby="block-date">
+  <form id="block-form" novalidate>
+    <header class="dialog-head">
+      <p class="eyebrow">Mark as no seminar</p>
+      <h2 id="block-date"></h2>
+    </header>
+    <div class="dialog-body">
+      <label class="field" for="f-note">Reason shown to speakers<span class="opt">optional</span>
+        <input id="f-note" name="note" type="text" maxlength="200" placeholder="e.g. Spring Break, Faculty retreat">
+      </label>
+      <p id="block-error" class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="block-submit">Mark no seminar</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var POLL_MS = 45000;
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  var params = {};
+  var state = null;
+  var transport = null;
+  var armedRelease = null;
+
+  // ---------- small helpers ----------
+  function qs(sel, root) { return (root || document).querySelector(sel); }
+  function h(tag, attrs) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (key) {
+        var v = attrs[key];
+        if (v === null || v === undefined || v === false) return;
+        if (key === 'text') node.textContent = v;
+        else if (key === 'class') node.className = v;
+        else node.setAttribute(key, v === true ? '' : v);
+      });
+    }
+    for (var i = 2; i < arguments.length; i++) {
+      var c = arguments[i];
+      if (c === null || c === undefined || c === false) continue;
+      node.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    }
+    return node;
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function parseDate(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+  }
+  function fmt(iso, opts) { var d = parseDate(iso); return d ? d.toLocaleDateString('en-US', opts) : String(iso); }
+  function dowLabel(iso) { return fmt(iso, { weekday: 'short' }); }
+  function dayLabel(iso) { return fmt(iso, { month: 'short', day: 'numeric' }); }
+  function longLabel(iso) { return fmt(iso, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }); }
+  function monthLabel(iso) { return fmt(iso, { month: 'long', year: 'numeric' }); }
+  function localDate() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function store(key, value) {
+    try {
+      if (value === undefined) return localStorage.getItem(key);
+      if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value);
+    } catch (e) { return null; }
+    return value;
+  }
+  function errorOf(err) {
+    if (err && err.code) return err;
+    return { code: 'server', message: (err && err.message) ? err.message : 'Something went wrong. Please try again.' };
+  }
+
+  // ---------- transports: how the page talks to its backend ----------
+  var transports = {
+    // Google Apps Script: the page is served by HtmlService and calls the server function api(req).
+    gas: {
+      name: 'gas',
+      init: function () {
+        return new Promise(function (resolve) {
+          try {
+            google.script.url.getLocation(function (loc) {
+              var p = (loc && loc.parameter) || {};
+              Object.keys(p).forEach(function (k) { params[k] = p[k]; });
+              resolve();
+            });
+          } catch (e) { resolve(); }
+        });
+      },
+      call: function (req) {
+        return new Promise(function (resolve, reject) {
+          google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(function (err) { reject(errorOf(err)); })
+            .api(req);
+        });
+      }
+    },
+    // PHP (or any server): POST JSON to api.php next to this page.
+    php: {
+      name: 'php',
+      init: function () {
+        new URLSearchParams(location.search).forEach(function (v, k) { params[k] = v; });
+        return Promise.resolve();
+      },
+      call: function (req) {
+        return fetch('api.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(req),
+          cache: 'no-store',
+          credentials: 'same-origin'
+        }).then(function (res) {
+          return res.json().catch(function () { return null; }).then(function (data) {
+            if (!data) throw { code: 'server', message: 'The server replied with an error (HTTP ' + res.status + ').' };
+            return data;
+          });
+        });
+      }
+    },
+    // Remote: this page is hosted on any web server and talks to the Apps Script JSON endpoint (doPost).
+    // The request is sent without cookies, so the viewer's own Google sign-in never gets in the way.
+    remote: {
+      name: 'remote',
+      init: function () {
+        new URLSearchParams(location.search).forEach(function (v, k) { params[k] = v; });
+        return Promise.resolve();
+      },
+      call: function (req) {
+        return fetch(window.BROWNBAG_API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(req),
+          redirect: 'follow',
+          cache: 'no-store'
+        }).then(function (res) {
+          return res.json().catch(function () { return null; }).then(function (data) {
+            if (!data) throw { code: 'server', message: 'The schedule service replied with an error (HTTP ' + res.status + ').' };
+            return data;
+          });
+        });
+      }
+    },
+    // Demo: no server. Used when the file is opened directly, so the page can be previewed.
+    demo: {
+      name: 'demo',
+      init: function () {
+        new URLSearchParams(location.search).forEach(function (v, k) { params[k] = v; });
+        if (!params.k) params.k = 'demo';
+        return Promise.resolve();
+      },
+      call: function (req) { return Promise.resolve(demoHandle(req)); }
+    }
+  };
+
+  function pickTransport() {
+    if (typeof google !== 'undefined' && google.script && google.script.run) return transports.gas;
+    if (typeof window.BROWNBAG_API === 'string' && /^https?:\/\//.test(window.BROWNBAG_API)) return transports.remote;
+    var q = new URLSearchParams(location.search);
+    if (location.protocol === 'file:' || q.get('demo') === '1') return transports.demo;
+    return transports.php;
+  }
+
+  function api(action, extra) {
+    var req = { action: action, k: params.k || '' };
+    if (params.admin) req.admin = params.admin;
+    if (extra) Object.keys(extra).forEach(function (k) { req[k] = extra[k]; });
+    return transport.call(req).then(function (data) {
+      if (!data || data.ok !== true) {
+        throw { code: (data && data.error) || 'server', message: (data && data.message) || 'Something went wrong. Please try again.' };
+      }
+      return data;
+    });
+  }
+
+  // ---------- demo backend (browser-only) ----------
+  var DEMO_KEY = 'brownbag-demo-store-v1';
+  function demoDates() {
+    var out = [];
+    for (var d = new Date(2027, 0, 15); d <= new Date(2027, 3, 23); d.setDate(d.getDate() + 7)) {
+      out.push(d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()));
+    }
+    return out;
+  }
+  function demoHandle(req) {
+    var cfg = {
+      title: 'Neuroscience Brown Bag', semester: 'Spring 2027', subtitle: 'Vanderbilt Neuroscience',
+      meeting: 'Fridays, 12:10\u20131:00 pm \u00B7 Room TBD', organizerName: 'The organizer', organizerEmail: 'organizer@example.edu',
+      instructions: 'Pick any open Friday below. Your name goes on the schedule immediately and the date is yours; everyone else only sees the dates that are still open. To change or cancel, email the organizer.'
+    };
+    var st = null;
+    try { st = JSON.parse(store(DEMO_KEY) || 'null'); } catch (e) { st = null; }
+    if (!st || !st.slots) {
+      st = { slots: {} };
+      demoDates().forEach(function (d) {
+        var brk = d === '2027-03-19';
+        st.slots[d] = { status: brk ? 'blocked' : 'open', name: '', email: '', affiliation: '', title: '', note: brk ? 'Spring Break' : '', claimedAt: '' };
+      });
+    }
+    var isAdmin = req.admin === 'demo';
+    function save() { store(DEMO_KEY, JSON.stringify(st)); }
+    function fail(code, message) { return { ok: false, error: code, message: message }; }
+    function out(extra) {
+      var slots = Object.keys(st.slots).sort().map(function (d) {
+        var s = st.slots[d];
+        var o = { date: d, status: s.status, name: s.name, affiliation: s.affiliation, title: s.title, note: s.note };
+        if (isAdmin) { o.email = s.email; o.claimedAt = s.claimedAt; }
+        return o;
+      });
+      var res = { ok: true, state: { config: cfg, isAdmin: isAdmin, today: localDate(), demo: true, slots: slots } };
+      if (extra) Object.keys(extra).forEach(function (k) { res[k] = extra[k]; });
+      return res;
+    }
+    var slot = st.slots[req.date];
+    switch (req.action) {
+      case 'state': return out();
+      case 'claim':
+        if (!slot) return fail('not_found', 'That date is not on the schedule.');
+        if (slot.status === 'blocked') return fail('blocked', 'There is no seminar on that date.');
+        if (slot.status === 'taken') return fail('taken', 'Sorry, that date was just taken by someone else. Please pick another.');
+        slot.status = 'taken'; slot.name = req.name; slot.email = req.email;
+        slot.affiliation = req.affiliation || ''; slot.title = req.title || ''; slot.claimedAt = new Date().toISOString();
+        save();
+        return out({ claimed: req.date });
+      case 'release': case 'block': case 'unblock':
+        if (!isAdmin) return fail('bad_admin', 'Organizer key required.');
+        if (!slot) return fail('not_found', 'That date is not on the schedule.');
+        if (req.action === 'release') {
+          slot.status = 'open'; slot.name = ''; slot.email = ''; slot.affiliation = ''; slot.title = ''; slot.claimedAt = '';
+        } else if (req.action === 'block') {
+          if (slot.status === 'taken') return fail('taken', 'Release the speaker first, then mark the date.');
+          slot.status = 'blocked'; slot.note = req.note || 'No seminar';
+        } else {
+          slot.status = 'open'; slot.note = '';
+        }
+        save();
+        return out();
+      default: return fail('invalid', 'Unknown action.');
+    }
+  }
+
+  // ---------- rendering ----------
+  function setStatus(text, isError) {
+    var el = qs('#status');
+    el.textContent = text || '';
+    el.hidden = !text;
+    el.classList.toggle('is-error', !!isError);
+  }
+  function showFatal(message) {
+    setStatus(message, true);
+    qs('#slots').textContent = '';
+    qs('#count').textContent = '';
+    qs('#instructions').textContent = '';
+    qs('#admin').hidden = true;
+  }
+  var toastTimer = null;
+  function toast(message, isError) {
+    var el = qs('#toast');
+    el.textContent = message;
+    el.classList.toggle('is-error', !!isError);
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.hidden = true; }, isError ? 6000 : 3500);
+  }
+  function setBusy(btn, busy, label) {
+    if (!btn) return;
+    if (busy) {
+      btn.dataset.label = btn.textContent;
+      if (label) btn.textContent = label;
+      btn.disabled = true;
+    } else {
+      if (btn.dataset.label) btn.textContent = btn.dataset.label;
+      btn.disabled = false;
+    }
+  }
+
+  function applyState(next) {
+    state = next;
+    var cfg = state.config || {};
+    document.title = (cfg.title || 'Speaker sign-up') + ' \u00B7 ' + (cfg.semester || '');
+    qs('#eyebrow').textContent = cfg.subtitle || 'Speaker sign-up';
+    var h1 = qs('#title');
+    h1.textContent = '';
+    h1.appendChild(document.createTextNode(cfg.title || 'Speaker sign-up'));
+    if (state.isAdmin) h1.appendChild(h('span', { class: 'badge', text: 'Organizer view' }));
+    if (cfg.semester) h1.appendChild(h('span', { class: 'sem', text: cfg.semester + ' speaker sign-up' }));
+    qs('#meeting').textContent = cfg.meeting || '';
+    qs('#instructions').textContent = cfg.instructions || '';
+
+    var contact = qs('#contact');
+    contact.textContent = '';
+    if (cfg.organizerName || cfg.organizerEmail) {
+      contact.appendChild(document.createTextNode('Questions or changes: ' + (cfg.organizerName || 'the organizer')));
+      if (cfg.organizerEmail) {
+        contact.appendChild(document.createTextNode(' \u00B7 '));
+        contact.appendChild(h('a', { href: 'mailto:' + cfg.organizerEmail, text: cfg.organizerEmail }));
+      }
+    }
+
+    var banner = qs('#banner');
+    if (state.demo) {
+      banner.textContent = 'Demo mode: this copy is not connected to a server, so sign-ups are only saved in this browser. Add \u201C&admin=demo\u201D to the address to try the organizer view.';
+      banner.hidden = false;
+    } else {
+      banner.hidden = true;
+    }
+
+    renderSummary();
+    renderSlots();
+    renderAdmin();
+    var now = new Date();
+    qs('#updated').textContent = 'Updated ' + now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + ' \u00B7 refreshes automatically';
+  }
+
+  function renderSummary() {
+    var today = state.today || localDate();
+    var open = 0, total = 0;
+    state.slots.forEach(function (s) {
+      if (s.status === 'blocked') return;
+      total++;
+      if (s.status === 'open' && s.date >= today) open++;
+    });
+    qs('#count').textContent = open === 0
+      ? 'All ' + total + ' dates are taken'
+      : open + ' of ' + total + ' dates still open';
+  }
+
+  function renderSlots() {
+    var root = qs('#slots');
+    root.textContent = '';
+    var today = state.today || localDate();
+    var mine = store('brownbag-my-date');
+    var groups = [];
+    var byKey = {};
+    state.slots.forEach(function (s) {
+      var key = s.date.slice(0, 7);
+      if (!byKey[key]) { byKey[key] = []; groups.push(byKey[key]); }
+      byKey[key].push(s);
+    });
+    groups.forEach(function (slots) {
+      var sec = h('section', { class: 'month' }, h('h2', { class: 'month-name', text: monthLabel(slots[0].date) }));
+      var ul = h('ul', { class: 'slot-list' });
+      slots.forEach(function (s) { ul.appendChild(renderSlot(s, today, mine)); });
+      sec.appendChild(ul);
+      root.appendChild(sec);
+    });
+  }
+
+  function renderSlot(s, today, mine) {
+    var past = s.date < today;
+    var isMine = mine === s.date && s.status === 'taken';
+    var li = h('li', { class: 'slot is-' + s.status + (past ? ' is-past' : '') + (isMine ? ' is-mine' : ''), 'data-date': s.date });
+    li.appendChild(h('div', { class: 'when' },
+      h('span', { class: 'dow', text: dowLabel(s.date) }),
+      h('span', { class: 'day', text: dayLabel(s.date) })));
+
+    var what = h('div', { class: 'what' });
+    if (s.status === 'taken') {
+      what.appendChild(h('span', { class: isMine ? 'pill pill-mine' : 'pill pill-taken', text: isMine ? 'Your date' : 'Taken' }));
+      what.appendChild(h('div', { class: 'who' },
+        h('strong', { text: s.name || 'Reserved' }),
+        s.affiliation ? h('span', { class: 'aff', text: s.affiliation }) : null));
+      if (s.title) what.appendChild(h('div', { class: 'talk', text: s.title }));
+      if (state.isAdmin && s.email) what.appendChild(h('div', { class: 'email', text: s.email }));
+    } else if (s.status === 'blocked') {
+      what.appendChild(h('span', { class: 'pill pill-blocked', text: 'No seminar' }));
+      if (s.note) what.appendChild(h('div', { class: 'note', text: s.note }));
+    } else {
+      what.appendChild(h('span', { class: past ? 'pill pill-blocked' : 'pill pill-open', text: past ? 'Passed' : 'Open' }));
+    }
+    li.appendChild(what);
+
+    var act = h('div', { class: 'act' });
+    if (s.status === 'open' && !past) {
+      act.appendChild(h('button', { type: 'button', class: 'btn btn-primary', 'data-action': 'pick', 'data-date': s.date,
+        'aria-label': 'Pick ' + longLabel(s.date), text: 'Pick this date' }));
+    }
+    if (state.isAdmin) {
+      if (s.status === 'taken') {
+        act.appendChild(h('button', { type: 'button', class: 'btn btn-ghost btn-danger btn-small', 'data-action': 'release', 'data-date': s.date, text: 'Release' }));
+      } else if (s.status === 'blocked') {
+        act.appendChild(h('button', { type: 'button', class: 'btn btn-ghost btn-small', 'data-action': 'unblock', 'data-date': s.date, text: 'Reopen' }));
+      } else {
+        act.appendChild(h('button', { type: 'button', class: 'btn btn-ghost btn-small', 'data-action': 'block', 'data-date': s.date, text: 'Mark no seminar' }));
+      }
+    }
+    li.appendChild(act);
+    return li;
+  }
+
+  function speakerLink() {
+    var base = (transport.name === 'gas' && state.config && state.config.url) || (location.origin + location.pathname);
+    return base + (base.indexOf('?') >= 0 ? '&' : '?') + 'k=' + encodeURIComponent(params.k || '');
+  }
+
+  function renderAdmin() {
+    var panel = qs('#admin');
+    panel.hidden = !state.isAdmin;
+    if (!state.isAdmin) return;
+    qs('#speaker-link').value = speakerLink();
+    var sheet = qs('#sheet-link');
+    if (state.config && state.config.sheetUrl && /^https:\/\//.test(state.config.sheetUrl)) {
+      sheet.href = state.config.sheetUrl;
+      sheet.hidden = false;
+    } else {
+      sheet.hidden = true;
+    }
+    qs('#download-csv').hidden = transport.name === 'gas';
+  }
+
+  // ---------- data loading ----------
+  function refresh(quiet) {
+    if (!quiet) setStatus('Loading dates\u2026');
+    return api('state').then(function (data) {
+      applyState(data.state);
+      setStatus('');
+    }).catch(function (e) {
+      var err = errorOf(e);
+      if (err.code === 'bad_token') {
+        showFatal('This link isn\u2019t valid. Ask the organizer for the current sign-up link.');
+      } else if (!quiet) {
+        setStatus(err.message, true);
+      } else {
+        toast('Couldn\u2019t refresh the list: ' + err.message, true);
+      }
+    });
+  }
+
+  // ---------- claim flow ----------
+  var claimDialog = qs('#claim-dialog');
+  var claimForm = qs('#claim-form');
+  function openDialog(dlg) {
+    if (typeof dlg.showModal === 'function') { if (!dlg.open) dlg.showModal(); }
+    else dlg.setAttribute('open', '');
+  }
+  function closeDialog(dlg) {
+    if (typeof dlg.close === 'function') { if (dlg.open) dlg.close(); }
+    else dlg.removeAttribute('open');
+  }
+  function showFormError(id, message) {
+    var el = qs(id);
+    el.textContent = message || '';
+    el.hidden = !message;
+  }
+
+  function openClaim(date) {
+    claimForm.dataset.date = date;
+    qs('#claim-date').textContent = longLabel(date);
+    qs('#claim-fields').hidden = false;
+    qs('#claim-done').hidden = true;
+    showFormError('#claim-error', '');
+    var remembered = null;
+    try { remembered = JSON.parse(store('brownbag-me') || 'null'); } catch (e) { remembered = null; }
+    qs('#f-name').value = (remembered && remembered.name) || '';
+    qs('#f-email').value = (remembered && remembered.email) || '';
+    qs('#f-aff').value = (remembered && remembered.affiliation) || '';
+    qs('#f-title').value = '';
+    openDialog(claimDialog);
+    setTimeout(function () { qs('#f-name').focus(); }, 30);
+  }
+
+  claimForm.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var date = claimForm.dataset.date;
+    var payload = {
+      date: date,
+      name: qs('#f-name').value.trim(),
+      email: qs('#f-email').value.trim(),
+      affiliation: qs('#f-aff').value.trim(),
+      title: qs('#f-title').value.trim()
+    };
+    if (payload.name.length < 2) { showFormError('#claim-error', 'Please enter your name.'); qs('#f-name').focus(); return; }
+    if (!EMAIL_RE.test(payload.email)) { showFormError('#claim-error', 'Please enter a valid email address.'); qs('#f-email').focus(); return; }
+    showFormError('#claim-error', '');
+    var btn = qs('#claim-submit');
+    setBusy(btn, true, 'Locking in\u2026');
+    api('claim', payload).then(function (data) {
+      store('brownbag-my-date', date);
+      store('brownbag-me', JSON.stringify({ name: payload.name, email: payload.email, affiliation: payload.affiliation }));
+      applyState(data.state);
+      var cfg = state.config || {};
+      qs('#claim-done-text').textContent = payload.name + ' is down for ' + longLabel(date) + '.' +
+        (cfg.meeting ? ' ' + cfg.meeting + '.' : '');
+      qs('#claim-done-contact').textContent = cfg.organizerEmail
+        ? 'Need to change or cancel? Email ' + (cfg.organizerName ? cfg.organizerName + ' at ' : '') + cfg.organizerEmail + '.'
+        : 'Need to change or cancel? Contact the organizer.';
+      qs('#claim-fields').hidden = true;
+      qs('#claim-done').hidden = false;
+    }).catch(function (e) {
+      var err = errorOf(e);
+      showFormError('#claim-error', err.message);
+      if (err.code === 'taken' || err.code === 'blocked' || err.code === 'not_found' || err.code === 'past') refresh(true);
+      if (err.code === 'bad_token') { closeDialog(claimDialog); refresh(true); }
+    }).then(function () { setBusy(btn, false); });
+  });
+
+  // ---------- organizer actions ----------
+  var blockDialog = qs('#block-dialog');
+  var blockForm = qs('#block-form');
+  function openBlock(date) {
+    blockForm.dataset.date = date;
+    qs('#block-date').textContent = longLabel(date);
+    qs('#f-note').value = '';
+    showFormError('#block-error', '');
+    openDialog(blockDialog);
+    setTimeout(function () { qs('#f-note').focus(); }, 30);
+  }
+  blockForm.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var btn = qs('#block-submit');
+    setBusy(btn, true, 'Saving\u2026');
+    api('block', { date: blockForm.dataset.date, note: qs('#f-note').value.trim() }).then(function (data) {
+      applyState(data.state);
+      closeDialog(blockDialog);
+      toast('Marked as no seminar.');
+    }).catch(function (e) {
+      showFormError('#block-error', errorOf(e).message);
+    }).then(function () { setBusy(btn, false); });
+  });
+
+  function adminAction(action, date, btn) {
+    setBusy(btn, true, 'Saving\u2026');
+    return api(action, { date: date }).then(function (data) {
+      applyState(data.state);
+      toast(action === 'release' ? 'Date released.' : 'Date reopened.');
+    }).catch(function (e) {
+      toast(errorOf(e).message, true);
+      setBusy(btn, false);
+      refresh(true);
+    });
+  }
+
+  function confirmRelease(date, btn) {
+    if (armedRelease && armedRelease.date === date) {
+      clearTimeout(armedRelease.timer);
+      armedRelease = null;
+      adminAction('release', date, btn);
+      return;
+    }
+    disarmRelease();
+    btn.classList.add('is-armed');
+    btn.textContent = 'Confirm release';
+    armedRelease = { date: date, btn: btn, timer: setTimeout(disarmRelease, 5000) };
+  }
+  function disarmRelease() {
+    if (!armedRelease) return;
+    clearTimeout(armedRelease.timer);
+    if (armedRelease.btn && armedRelease.btn.isConnected) {
+      armedRelease.btn.classList.remove('is-armed');
+      armedRelease.btn.textContent = 'Release';
+    }
+    armedRelease = null;
+  }
+
+  function downloadCsv() {
+    var cols = ['date', 'status', 'name', 'email', 'affiliation', 'title', 'note', 'claimedAt'];
+    var lines = [cols.join(',')];
+    state.slots.forEach(function (s) {
+      lines.push(cols.map(function (c) {
+        var v = s[c] === undefined || s[c] === null ? '' : String(s[c]);
+        return '"' + v.replace(/"/g, '""') + '"';
+      }).join(','));
+    });
+    var blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'brownbag-schedule.csv';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  function copySpeakerLink() {
+    var input = qs('#speaker-link');
+    var text = input.value;
+    var done = function () { toast('Speaker link copied.'); };
+    var fallback = function () { input.focus(); input.select(); toast('Press \u2318C / Ctrl+C to copy the link.'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  // ---------- wiring ----------
+  qs('#slots').addEventListener('click', function (ev) {
+    var btn = ev.target.closest('button[data-action]');
+    if (!btn) return;
+    var action = btn.getAttribute('data-action');
+    var date = btn.getAttribute('data-date');
+    if (action !== 'release') disarmRelease();
+    if (action === 'pick') openClaim(date);
+    else if (action === 'block') openBlock(date);
+    else if (action === 'unblock') adminAction('unblock', date, btn);
+    else if (action === 'release') confirmRelease(date, btn);
+  });
+  document.querySelectorAll('[data-close]').forEach(function (b) {
+    b.addEventListener('click', function () { closeDialog(b.closest('dialog')); });
+  });
+  [claimDialog, blockDialog].forEach(function (dlg) {
+    dlg.addEventListener('click', function (ev) { if (ev.target === dlg) closeDialog(dlg); });
+  });
+  qs('#copy-link').addEventListener('click', copySpeakerLink);
+  qs('#download-csv').addEventListener('click', downloadCsv);
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && state) refresh(true);
+  });
+  setInterval(function () {
+    if (document.visibilityState === 'visible' && state && !claimDialog.open && !blockDialog.open) refresh(true);
+  }, POLL_MS);
+
+  transport = pickTransport();
+  transport.init().then(function () { return refresh(false); });
+})();
+</script>
+</body>
+</html>
