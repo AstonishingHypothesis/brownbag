@@ -268,9 +268,6 @@ dialog.dialog::backdrop { background: rgba(10, 10, 12, .55); }
       <label class="field" for="f-name">Your name
         <input id="f-name" name="name" type="text" required autocomplete="name" maxlength="120">
       </label>
-      <label class="field" for="f-email">Email
-        <input id="f-email" name="email" type="email" required autocomplete="email" maxlength="200">
-      </label>
       <label class="field" for="f-aff">Lab or affiliation<span class="opt">optional</span>
         <input id="f-aff" name="affiliation" type="text" maxlength="200" placeholder="e.g. Smith Lab, Psychology">
       </label>
@@ -321,7 +318,6 @@ dialog.dialog::backdrop { background: rgba(10, 10, 12, .55); }
   'use strict';
 
   var POLL_MS = 45000;
-  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   var params = {};
   var state = null;
   var transport = null;
@@ -553,7 +549,7 @@ dialog.dialog::backdrop { background: rgba(10, 10, 12, .55); }
         if (!slot) return fail('not_found', 'That date is not on the schedule.');
         if (slot.status === 'blocked') return fail('blocked', 'There is no seminar on that date.');
         if (slot.status === 'taken') return fail('taken', 'Sorry, that date was just taken by someone else. Please pick another.');
-        slot.status = 'taken'; slot.name = req.name; slot.email = req.email;
+        slot.status = 'taken'; slot.name = req.name; slot.email = req.email || '';
         slot.affiliation = req.affiliation || ''; slot.title = req.title || ''; slot.claimedAt = new Date().toISOString();
         save();
         return out({ claimed: req.date });
@@ -787,7 +783,6 @@ dialog.dialog::backdrop { background: rgba(10, 10, 12, .55); }
     var remembered = null;
     try { remembered = JSON.parse(store('brownbag-me') || 'null'); } catch (e) { remembered = null; }
     qs('#f-name').value = (remembered && remembered.name) || '';
-    qs('#f-email').value = (remembered && remembered.email) || '';
     qs('#f-aff').value = (remembered && remembered.affiliation) || '';
     qs('#f-title').value = '';
     openDialog(claimDialog);
@@ -800,18 +795,16 @@ dialog.dialog::backdrop { background: rgba(10, 10, 12, .55); }
     var payload = {
       date: date,
       name: qs('#f-name').value.trim(),
-      email: qs('#f-email').value.trim(),
       affiliation: qs('#f-aff').value.trim(),
       title: qs('#f-title').value.trim()
     };
     if (payload.name.length < 2) { showFormError('#claim-error', 'Please enter your name.'); qs('#f-name').focus(); return; }
-    if (!EMAIL_RE.test(payload.email)) { showFormError('#claim-error', 'Please enter a valid email address.'); qs('#f-email').focus(); return; }
     showFormError('#claim-error', '');
     var btn = qs('#claim-submit');
     setBusy(btn, true, 'Locking in\u2026');
     api('claim', payload).then(function (data) {
       store('brownbag-my-date', date);
-      store('brownbag-me', JSON.stringify({ name: payload.name, email: payload.email, affiliation: payload.affiliation }));
+      store('brownbag-me', JSON.stringify({ name: payload.name, affiliation: payload.affiliation }));
       applyState(data.state);
       var cfg = state.config || {};
       qs('#claim-done-text').textContent = payload.name + ' is down for ' + longLabel(date) + '.' +
